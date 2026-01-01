@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Confidence | VAT Management</title>
+    <meta name="description" content="VAT compliance application for small businesses in Saudi Arabia">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- App Container -->
+    <div id="app">
+        <!-- Navigation Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1 class="app-title">Confidence</h1>
+                    <span class="app-subtitle" data-i18n="appSubtitle">إدارة ضريبة القيمة المضافة</span>
+                </div>
+                <button id="lang-toggle" class="lang-toggle" title="Switch Language">
+                    <span class="lang-flag">🇬🇧</span>
+                    <span class="lang-code">EN</span>
+                </button>
+            </div>
+            <nav class="main-nav">
+                <button class="nav-btn active" data-screen="capture">
+                    <span class="nav-icon">📸</span>
+                    <span class="nav-label" data-i18n="navCapture">التقاط</span>
+                </button>
+                <button class="nav-btn" data-screen="transactions">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-label" data-i18n="navTransactions">المعاملات</span>
+                </button>
+                <button class="nav-btn" data-screen="portal">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label" data-i18n="navPortal">الإقرار</span>
+                </button>
+            </nav>
+        </header>
+
+        <!-- Screen: Capture -->
+        <section id="screen-capture" class="screen active">
+            <div class="capture-container">
+                <div class="capture-preview" id="capture-preview">
+                    <video id="camera-feed" autoplay playsinline></video>
+                    <canvas id="capture-canvas" style="display:none;"></canvas>
+                    <img id="captured-image" style="display:none;" alt="Receipt image">
+                </div>
+
+                <div class="capture-controls">
+                    <button id="btn-capture" class="btn-primary btn-large">
+                        <span class="btn-icon">📷</span>
+                        <span data-i18n="btnCapture">التقاط الفاتورة</span>
+                    </button>
+                    <input type="file" id="file-input" accept="image/*" capture="environment" style="display:none;">
+                    <button id="btn-upload" class="btn-secondary">
+                        <span class="btn-icon">📁</span>
+                        <span data-i18n="btnUpload">رفع صورة</span>
+                    </button>
+                </div>
+
+                <!-- OCR Processing State -->
+                <div id="ocr-loading" class="ocr-loading hidden">
+                    <div class="loading-spinner"></div>
+                    <p data-i18n="ocrExtracting">جاري استخراج البيانات...</p>
+                    <p class="loading-note" data-i18n="ocrWait">قد يستغرق هذا بضع ثوانٍ</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Screen: Transaction Review (after OCR) -->
+        <section id="screen-review" class="screen">
+            <div class="review-container">
+                <div class="review-header">
+                    <h2 data-i18n="reviewTitle">مراجعة البيانات المستخرجة</h2>
+                    <p class="review-note" data-i18n="reviewNote">يرجى التحقق من صحة البيانات وتعديلها إذا لزم الأمر</p>
+                </div>
+
+                <div class="review-split">
+                    <!-- Receipt Image -->
+                    <div class="review-image">
+                        <img id="review-receipt-img" src="" alt="Receipt image">
+                    </div>
+
+                    <!-- Extracted Data Form -->
+                    <div class="review-form">
+                        <!-- Flags/Warnings -->
+                        <div id="review-flags" class="review-flags"></div>
+
+                        <div class="form-group">
+                            <label for="supplier-name" data-i18n="labelSupplier">اسم المورد</label>
+                            <input type="text" id="supplier-name" class="form-input"
+                                data-i18n-placeholder="placeholderSupplier" placeholder="اسم الشركة أو المحل">
+                            <span class="confidence-badge" id="conf-supplier"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="supplier-tin" data-i18n="labelTin">الرقم الضريبي (15 رقم)</label>
+                            <input type="text" id="supplier-tin" class="form-input" maxlength="15"
+                                placeholder="300000000000003" dir="ltr">
+                            <span class="confidence-badge" id="conf-tin"></span>
+                            <span id="tin-validation" class="validation-msg"></span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="net-amount" data-i18n="labelNet">المبلغ قبل الضريبة</label>
+                                <input type="number" id="net-amount" class="form-input" step="0.01" placeholder="0.00"
+                                    dir="ltr">
+                            </div>
+                            <div class="form-group">
+                                <label for="vat-amount" data-i18n="labelVat">ضريبة القيمة المضافة</label>
+                                <input type="number" id="vat-amount" class="form-input" step="0.01" placeholder="0.00"
+                                    dir="ltr">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="total-amount" data-i18n="labelTotal">المبلغ الإجمالي</label>
+                            <input type="number" id="total-amount" class="form-input" step="0.01" placeholder="0.00"
+                                dir="ltr">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="transaction-date" data-i18n="labelDate">تاريخ الفاتورة</label>
+                            <input type="date" id="transaction-date" class="form-input" dir="ltr">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="zatca-field" data-i18n="labelCategory">تصنيف الضريبة</label>
+                            <select id="zatca-field" class="form-input">
+                                <option value="7" data-i18n="catStandard">مشتريات خاضعة للنسبة الأساسية (15%)</option>
+                                <option value="10" data-i18n="catZero">مشتريات صفرية</option>
+                                <option value="9" data-i18n="catReverse">مشتريات خاضعة للاحتساب العكسي</option>
+                                <option value="0" data-i18n="catNonRecoverable">غير قابل للاسترداد</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions">
+                            <button id="btn-save-transaction" class="btn-primary">
+                                <span data-i18n="btnSave">حفظ المعاملة</span>
+                            </button>
+                            <button id="btn-cancel-review" class="btn-secondary">
+                                <span data-i18n="btnCancel">إلغاء</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Screen: Transactions List -->
+        <section id="screen-transactions" class="screen">
+            <div class="transactions-container">
+                <div class="transactions-header">
+                    <h2 data-i18n="transactionsTitle">المعاملات المسجلة</h2>
+                    <div class="period-selector">
+                        <label for="period-select" data-i18n="labelPeriod">الفترة الضريبية:</label>
+                        <select id="period-select" class="form-input">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div id="transactions-list" class="transactions-list">
+                    <!-- Populated by JS -->
+                    <div class="empty-state">
+                        <span class="empty-icon">📭</span>
+                        <p data-i18n="emptyTitle">لا توجد معاملات مسجلة</p>
+                        <p class="empty-note" data-i18n="emptyNote">ابدأ بالتقاط فاتورة جديدة</p>
+                    </div>
+                </div>
+
+                <div class="transactions-summary" id="transactions-summary">
+                    <div class="summary-item">
+                        <span class="summary-label" data-i18n="sumPurchases">إجمالي المشتريات</span>
+                        <span class="summary-value" id="sum-net">0.00 ر.س</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label" data-i18n="sumVat">إجمالي الضريبة</span>
+                        <span class="summary-value" id="sum-vat">0.00 ر.س</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Screen: Portal Mirror -->
+        <section id="screen-portal" class="screen">
+            <div class="portal-container">
+                <div class="portal-header">
+                    <div class="portal-logo">
+                        <span class="zatca-badge">ZATCA</span>
+                    </div>
+                    <h2 data-i18n="portalTitle">ملخص إقرار ضريبة القيمة المضافة</h2>
+                    <p class="portal-period" id="portal-period">الربع الرابع 2025</p>
+                </div>
+
+                <div class="confidence-score" id="confidence-display">
+                    <span class="confidence-label" data-i18n="confidenceLabel">مستوى الثقة</span>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidence-fill"></div>
+                    </div>
+                    <span class="confidence-value" id="confidence-value">0%</span>
+                </div>
+
+                <!-- Portal Mirror Fields -->
+                <div class="portal-fields">
+                    <div class="portal-section">
+                        <h3 class="section-title" data-i18n="sectionInputVat">المشتريات (ضريبة المدخلات)</h3>
+
+                        <div class="portal-field" data-field="7">
+                            <div class="field-header">
+                                <span class="field-number">7</span>
+                                <span class="field-name" data-i18n="field7Name">المشتريات الخاضعة للنسبة الأساسية</span>
+                            </div>
+                            <div class="field-values">
+                                <div class="field-value">
+                                    <span class="value-label" data-i18n="labelAmount">المبلغ</span>
+                                    <span class="value-amount" id="field-7-net">0.00</span>
+                                </div>
+                                <div class="field-value">
+                                    <span class="value-label" data-i18n="labelTax">الضريبة</span>
+                                    <span class="value-amount" id="field-7-vat">0.00</span>
+                                </div>
+                            </div>
+                            <button class="field-proof-btn" data-field="7">
+                                <span class="proof-count" id="field-7-count">0</span>
+                                <span data-i18n="btnShowReceipts">عرض الفواتير</span>
+                            </button>
+                        </div>
+
+                        <div class="portal-field" data-field="9">
+                            <div class="field-header">
+                                <span class="field-number">9</span>
+                                <span class="field-name" data-i18n="field9Name">الاحتساب العكسي</span>
+                            </div>
+                            <div class="field-values">
+                                <div class="field-value">
+                                    <span class="value-label" data-i18n="labelAmount">المبلغ</span>
+                                    <span class="value-amount" id="field-9-net">0.00</span>
+                                </div>
+                                <div class="field-value">
+                                    <span class="value-label" data-i18n="labelTax">الضريبة</span>
+                                    <span class="value-amount" id="field-9-vat">0.00</span>
+                                </div>
+                            </div>
+                            <button class="field-proof-btn" data-field="9">
+                                <span class="proof-count" id="field-9-count">0</span>
+                                <span data-i18n="btnShowReceipts">عرض الفواتير</span>
+                            </button>
+                        </div>
+
+                        <div class="portal-field" data-field="10">
+                            <div class="field-header">
+                                <span class="field-number">10</span>
+                                <span class="field-name" data-i18n="field10Name">المشتريات الصفرية</span>
+                            </div>
+                            <div class="field-values">
+                                <div class="field-value">
+                                    <span class="value-label" data-i18n="labelAmount">المبلغ</span>
+                                    <span class="value-amount" id="field-10-net">0.00</span>
+                                </div>
+                            </div>
+                            <button class="field-proof-btn" data-field="10">
+                                <span class="proof-count" id="field-10-count">0</span>
+                                <span data-i18n="btnShowReceipts">عرض الفواتير</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="portal-totals">
+                        <div class="total-row">
+                            <span class="total-label" data-i18n="totalInputVat">إجمالي ضريبة المدخلات القابلة
+                                للخصم</span>
+                            <span class="total-amount" id="total-input-vat">0.00 ر.س</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="portal-instructions">
+                    <div class="instruction-box">
+                        <span class="instruction-icon">📋</span>
+                        <div class="instruction-text">
+                            <strong data-i18n="nextStep">الخطوة التالية:</strong>
+                            <p data-i18n="nextStepDesc">انقل هذه الأرقام إلى بوابة هيئة الزكاة والضريبة والجمارك الرسمية
+                            </p>
+                            <a href="https://zatca.gov.sa" target="_blank" class="zatca-link" data-i18n="openZatca">فتح
+                                بوابة هيئة الزكاة ↗</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Audit Trail Modal -->
+        <div id="audit-modal" class="modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title">الفواتير الداعمة للحقل 7</h3>
+                    <button class="modal-close" id="modal-close">&times;</button>
+                </div>
+                <div class="modal-body" id="audit-trail-list">
+                    <!-- Populated by JS -->
+                </div>
+                <div class="modal-footer">
+                    <div class="modal-total">
+                        <span data-i18n="modalTotal">المجموع:</span>
+                        <span id="modal-total-value">0.00 ر.س</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <!-- Tesseract.js from CDN (fallback) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Configuration (API keys) -->
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
